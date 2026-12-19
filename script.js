@@ -122,8 +122,77 @@
     }
   ];
 
+  const ENTITY_STORAGE_KEY = 'liminal-vr-wiki-entities-v1';
+
+  const DEFAULT_ENTITIES = [
+    {
+      id: 'entity-1',
+      number: '01',
+      name: 'Smiler',
+      status: 'Hostile',
+      tone: 'amber',
+      found: 'Level 1 — The Garage',
+      trigger: 'Sound / movement',
+      threat: 'Moderate',
+      body: `## Description
+Smilers are most often noticed first by what they leave visible: a faint, floating set of teeth in the dark. The rest of the body, if there is one, does not show clearly. They tend to appear in unlit areas of Level 1, especially where sound carries.
+
+They are not constantly aggressive. A Smiler that hasn't noticed you is not an immediate emergency. A Smiler that has noticed you is a different problem.
+
+## Behaviour
+Smilers react to noise and movement. Running, fast turns, bumping objects, or loud breathing can all draw a response. When triggered, they move toward the source and become aggressive.
+
+They are less responsive to a player who stays still and quiet. Silence is not a guarantee of safety, but it is the best tool you have.
+
+## How to survive
+- Slow down when entering dark areas.
+- If you spot one, stop moving and make as little noise as possible.
+- Do not run unless you already know your exit path.
+- Avoid drawing attention in places with no light and no cover.`
+    },
+    {
+      id: 'entity-2',
+      number: '02',
+      name: 'The Pursuer',
+      status: 'Lethal',
+      tone: 'red',
+      found: 'Level RUN',
+      trigger: 'Always active',
+      threat: 'Severe',
+      body: `## Description
+The entity present in Level RUN is not one you observe or study. It exists to close distance. Field reports are short for a reason: people who spend time documenting it usually don't finish the level.
+
+What is known is enough. It pursues. It is fast. It punishes hesitation.
+
+## Behaviour
+The Pursuer is active from the moment the level begins. It does not need to be triggered by sound or line of sight — the chase is already happening. Its speed and pressure are designed to force mistakes at obstacles.
+
+## How to survive
+- Run. This is the one level where silence is not the answer.
+- Keep your eyes forward and read obstacles early.
+- Don't stop to confirm where it is.
+- If you fall or hit something, recover immediately and keep moving.`
+    },
+    {
+      id: 'entity-3',
+      number: '03',
+      name: '[Unconfirmed presence]',
+      status: 'Unverified',
+      tone: 'muted',
+      found: 'Level 1 (reports only)',
+      trigger: 'Unknown',
+      threat: 'Unknown',
+      body: `## Field note
+A small number of testers have reported a second presence in Level 1, separate from Smilers. The reports are inconsistent — different sounds, different timing, no clear visual. Nothing has been confirmed.
+
+This entry exists so the reports are not lost. If a pattern emerges, it will be documented properly.`
+    }
+  ];
+
   let levels = loadLevels();
   let activeLevelId = levels[0] ? levels[0].id : null;
+  let entities = loadEntities();
+  let activeEntityId = entities[0] ? entities[0].id : null;
   let isOwner = false;
 
   // -----------------------------
@@ -141,6 +210,7 @@
   const modeBadge = document.getElementById('mode-badge');
   const ownerPanel = document.getElementById('owner-panel');
   const panelHint = document.getElementById('panel-hint');
+  const entitiesRoot = document.getElementById('entities-root');
 
   const editorSelect = document.getElementById('editor-select');
   const addLevelBtn = document.getElementById('add-level-btn');
@@ -175,6 +245,24 @@
   const addConditionBtn = document.getElementById('add-condition-btn');
   const addTipBtn = document.getElementById('add-tip-btn');
   const addHazardBtn = document.getElementById('add-hazard-btn');
+
+  // Entity editor
+  const entitySelect = document.getElementById('entity-select');
+  const addEntityBtn = document.getElementById('add-entity-btn');
+  const saveEntityBtn = document.getElementById('save-entity-btn');
+  const duplicateEntityBtn = document.getElementById('duplicate-entity-btn');
+  const deleteEntityBtn = document.getElementById('delete-entity-btn');
+  const entityPanelHint = document.getElementById('entity-panel-hint');
+  const en = {
+    number: document.getElementById('en-number'),
+    name: document.getElementById('en-name'),
+    status: document.getElementById('en-status'),
+    tone: document.getElementById('en-tone'),
+    threat: document.getElementById('en-threat'),
+    found: document.getElementById('en-found'),
+    trigger: document.getElementById('en-trigger'),
+    body: document.getElementById('en-body'),
+  };
 
   // -----------------------------
   // Utilities
@@ -215,12 +303,35 @@
       if (!raw) return clone(DEFAULT_LEVELS);
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length) return mergeWithDefaults(parsed);
+      // support combined export format
+      if (parsed && Array.isArray(parsed.levels) && parsed.levels.length) return mergeWithDefaults(parsed.levels);
       return clone(DEFAULT_LEVELS);
     } catch (e) {
       return clone(DEFAULT_LEVELS);
     }
   }
   function persistLevels() { localStorage.setItem(STORAGE_KEY, JSON.stringify(levels)); }
+
+  function loadEntities() {
+    try {
+      const raw = localStorage.getItem(ENTITY_STORAGE_KEY);
+      if (!raw) {
+        // also check combined format in levels key
+        const raw2 = localStorage.getItem(STORAGE_KEY);
+        if (raw2) {
+          const parsed2 = JSON.parse(raw2);
+          if (parsed2 && Array.isArray(parsed2.entities) && parsed2.entities.length) return clone(parsed2.entities);
+        }
+        return clone(DEFAULT_ENTITIES);
+      }
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+      return clone(DEFAULT_ENTITIES);
+    } catch (e) {
+      return clone(DEFAULT_ENTITIES);
+    }
+  }
+  function persistEntities() { localStorage.setItem(ENTITY_STORAGE_KEY, JSON.stringify(entities)); }
   function slugify(str) {
     return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'level';
   }
@@ -382,11 +493,91 @@
       </article>`;
   }
 
+  function formatEntityBody(text) {
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    let html = '';
+    let inList = false;
+    const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+    const flushParagraph = (buf) => {
+      const t = buf.join(' ').trim();
+      if (t) html += `<p>${esc(t)}</p>`;
+    };
+    let para = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (!trimmed) {
+        closeList();
+        if (para.length) { flushParagraph(para); para = []; }
+        continue;
+      }
+      if (trimmed.startsWith('## ')) {
+        closeList();
+        if (para.length) { flushParagraph(para); para = []; }
+        html += `<h3 class="entity-subhead">${esc(trimmed.slice(3).trim())}</h3>`;
+        continue;
+      }
+      if (trimmed.startsWith('- ')) {
+        if (para.length) { flushParagraph(para); para = []; }
+        if (!inList) { html += '<ul class="survival-list">'; inList = true; }
+        html += `<li>${esc(trimmed.slice(2).trim())}</li>`;
+        continue;
+      }
+      para.push(trimmed);
+    }
+    closeList();
+    if (para.length) flushParagraph(para);
+    return html;
+  }
+
+  function renderEntities() {
+    if (!entitiesRoot) return;
+    entitiesRoot.innerHTML = entities.map((ent, i) => {
+      const tone = ent.tone || 'muted';
+      const cardTone = tone === 'red' ? ' entity-card--red' : (tone === 'muted' ? ' entity-card--unknown' : '');
+      const pill = `<span class="pill ${toneClass(tone)}">${esc(ent.status || '')}</span>`;
+      const threatClass = tone === 'red' ? ' meta-value--red' : '';
+      return `
+            <section class="entity-card${cardTone}">
+              <div class="entity-header">
+                <div class="entity-header-left">
+                  <p class="entity-id">Entity ${esc(ent.number || String(i + 1).padStart(2,'0'))}</p>
+                  <h2 class="entity-name">${esc(ent.name || '')}</h2>
+                </div>
+                <div class="entity-header-right">
+                  ${pill}
+                </div>
+              </div>
+              <div class="entity-body">
+                <div class="entity-meta">
+                  <div class="meta-item">
+                    <p class="meta-label">Found in</p>
+                    <p class="meta-value">${esc(ent.found || '')}</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Trigger</p>
+                    <p class="meta-value">${esc(ent.trigger || '')}</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Threat</p>
+                    <p class="meta-value${threatClass}">${esc(ent.threat || '')}</p>
+                  </div>
+                </div>
+                <div class="entity-desc">
+                  ${formatEntityBody(ent.body || '')}
+                </div>
+              </div>
+            </section>`;
+    }).join('');
+  }
+
   function renderAll() {
     renderNav();
     renderStatus();
     renderPanels();
+    renderEntities();
     refreshEditorSelect();
+    refreshEntitySelect();
     syncBreadcrumb();
   }
 
@@ -445,6 +636,7 @@
       localStorage.setItem(OWNER_KEY, '1');
       setHint('Editor unlocked on this device.', 'ok');
       refreshEditorSelect();
+      refreshEntitySelect();
       const targetId = (activeLevelId && getLevelById(activeLevelId)) ? activeLevelId : (levels[0] && levels[0].id);
       if (targetId) {
         editorSelect.value = targetId;
@@ -453,10 +645,13 @@
         editorSelect.value = levels[0].id;
         loadLevelIntoEditor(levels[0].id);
       }
+      const entId = (activeEntityId && entities.find(e => e.id === activeEntityId)) ? activeEntityId : (entities[0] && entities[0].id);
+      if (entId) { entitySelect.value = entId; loadEntityIntoEditor(entId); }
     } else {
       localStorage.removeItem(OWNER_KEY);
       setHint('Editor locked.', null);
       setPanelHint('', null);
+      if (entityPanelHint) entityPanelHint.textContent = '';
     }
   }
 
@@ -475,6 +670,132 @@
     if (levels.some(l => l.id === current)) editorSelect.value = current;
     else if (levels.some(l => l.id === activeLevelId)) editorSelect.value = activeLevelId;
     else if (levels[0]) editorSelect.value = levels[0].id;
+  }
+
+  function refreshEntitySelect() {
+    if (!entitySelect) return;
+    const current = entitySelect.value;
+    entitySelect.innerHTML = entities.map(e => `<option value="${esc(e.id)}">${esc((e.number ? e.number + ' - ' : '') + (e.name || e.id))}</option>`).join('');
+    if (entities.some(e => e.id === current)) entitySelect.value = current;
+    else if (entities.some(e => e.id === activeEntityId)) entitySelect.value = activeEntityId;
+    else if (entities[0]) entitySelect.value = entities[0].id;
+  }
+
+  function loadEntityIntoEditor(id) {
+    const ent = entities.find(e => e.id === id);
+    if (!ent) return;
+    en.number.value = ent.number || '';
+    en.name.value = ent.name || '';
+    en.status.value = ent.status || '';
+    en.tone.value = ent.tone || 'muted';
+    en.threat.value = ent.threat || '';
+    en.found.value = ent.found || '';
+    en.trigger.value = ent.trigger || '';
+    en.body.value = ent.body || '';
+    if (entityPanelHint) {
+      entityPanelHint.textContent = `Editing: ${ent.name || ent.id}`;
+      entityPanelHint.className = 'owner-hint owner-hint--panel';
+    }
+  }
+
+  function collectEntityData() {
+    return {
+      id: (entities.find(e => e.id === entitySelect.value) || {}).id || slugify(en.name.value || 'entity'),
+      number: en.number.value.trim(),
+      name: en.name.value.trim(),
+      status: en.status.value.trim(),
+      tone: en.tone.value || 'muted',
+      found: en.found.value.trim(),
+      trigger: en.trigger.value.trim(),
+      threat: en.threat.value.trim(),
+      body: en.body.value.replace(/\r\n/g, '\n').trim(),
+    };
+  }
+
+  function saveCurrentEntity() {
+    const selectedId = entitySelect.value;
+    const index = entities.findIndex(e => e.id === selectedId);
+    if (index === -1) { if (entityPanelHint) entityPanelHint.textContent = 'No entity selected.'; return; }
+    const data = collectEntityData();
+    data.id = selectedId; // keep stable id
+    entities[index] = data;
+    persistEntities();
+    activeEntityId = data.id;
+    renderEntities();
+    refreshEntitySelect();
+    entitySelect.value = data.id;
+    loadEntityIntoEditor(data.id);
+    setActivePanel('entities', { scrollTop: false });
+    if (entityPanelHint) { entityPanelHint.textContent = 'Entity saved.'; entityPanelHint.className = 'owner-hint owner-hint--panel is-ok'; }
+  }
+
+  function addNewEntity() {
+    const n = entities.length + 1;
+    let id = `entity-${n}`;
+    let i = 1;
+    while (entities.some(e => e.id === id)) { i++; id = `entity-${n}-${i}`; }
+    const ent = {
+      id,
+      number: String(n).padStart(2, '0'),
+      name: 'New Entity',
+      status: 'Unknown',
+      tone: 'muted',
+      found: '',
+      trigger: '',
+      threat: 'Unknown',
+      body: `## Description
+Write the entity description here.
+
+## How to survive
+- Add a tip.`
+    };
+    entities.push(ent);
+    persistEntities();
+    activeEntityId = id;
+    renderEntities();
+    refreshEntitySelect();
+    entitySelect.value = id;
+    loadEntityIntoEditor(id);
+    setActivePanel('entities', { scrollTop: false });
+    if (entityPanelHint) { entityPanelHint.textContent = 'New entity created.'; entityPanelHint.className = 'owner-hint owner-hint--panel is-ok'; }
+  }
+
+  function duplicateCurrentEntity() {
+    const src = entities.find(e => e.id === entitySelect.value);
+    if (!src) return;
+    const copy = clone(src);
+    let id = src.id + '-copy';
+    let n = 2;
+    while (entities.some(e => e.id === id)) { id = `${src.id}-copy-${n++}`; }
+    copy.id = id;
+    copy.name = (src.name || 'Entity') + ' (Copy)';
+    entities.push(copy);
+    persistEntities();
+    activeEntityId = id;
+    renderEntities();
+    refreshEntitySelect();
+    entitySelect.value = id;
+    loadEntityIntoEditor(id);
+    setActivePanel('entities', { scrollTop: false });
+    if (entityPanelHint) { entityPanelHint.textContent = 'Entity duplicated.'; entityPanelHint.className = 'owner-hint owner-hint--panel is-ok'; }
+  }
+
+  function deleteCurrentEntity() {
+    if (entities.length <= 1) { if (entityPanelHint) entityPanelHint.textContent = 'At least one entity is required.'; return; }
+    const selectedId = entitySelect.value;
+    const ent = entities.find(e => e.id === selectedId);
+    if (!ent) return;
+    const ok = window.confirm(`Delete "${ent.name || ent.id}"?`);
+    if (!ok) return;
+    entities = entities.filter(e => e.id !== selectedId);
+    persistEntities();
+    activeEntityId = entities[0].id;
+    renderEntities();
+    refreshEntitySelect();
+    entitySelect.value = activeEntityId;
+    loadEntityIntoEditor(activeEntityId);
+    setActivePanel('entities', { scrollTop: false });
+    if (entityPanelHint) { entityPanelHint.textContent = 'Entity deleted.'; entityPanelHint.className = 'owner-hint owner-hint--panel is-ok'; }
   }
 
   function loadLevelIntoEditor(id) {
@@ -704,52 +1025,88 @@
 
   // Export / Import
   function exportLevels() {
-    const blob = new Blob([JSON.stringify(levels, null, 2)], { type: 'application/json' });
+    const payload = { version: 2, levels, entities };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'liminal-vr-levels.json';
+    a.download = 'liminal-vr-wiki-data.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setPanelHint('Exported JSON file.', 'ok');
+    setPanelHint('Exported JSON file (levels + entities).', 'ok');
   }
+
+  function normalizeImportedLevels(arr) {
+    return arr.map((l, i) => ({
+      id: slugify(l.id || l.title || `level-${i+1}`),
+      navLabel: String(l.navLabel || l.title || `Level ${i+1}`),
+      status: String(l.status || 'documented'),
+      statusDot: String(l.statusDot || (l.threatTone === 'red' ? 'red' : l.threatTone === 'amber' ? 'amber' : 'green')),
+      kicker: String(l.kicker || ''),
+      title: String(l.title || ''),
+      subtitle: String(l.subtitle || ''),
+      threatPill: String(l.threatPill || ''),
+      threatTone: ['green','amber','red'].includes(l.threatTone) ? l.threatTone : 'green',
+      lead: String(l.lead || ''),
+      metaThreat: String(l.metaThreat || ''),
+      metaEntities: String(l.metaEntities || ''),
+      metaEnvironment: String(l.metaEnvironment || ''),
+      metaExit: String(l.metaExit || ''),
+      description: Array.isArray(l.description) ? l.description.map(String) : [String(l.description || '')].filter(Boolean),
+      conditions: Array.isArray(l.conditions) ? l.conditions.map(c => ({ key: String(c.key||''), value: String(c.value||'') })) : [],
+      hazards: Array.isArray(l.hazards) ? l.hazards.map(h => ({ title: String(h.title||''), text: String(h.text||''), tone: h.tone === 'red' ? 'red' : 'amber' })) : [],
+      tips: Array.isArray(l.tips) ? l.tips.map(t => ({ title: String(t.title||''), text: String(t.text||'') })) : [],
+      warningTitle: String(l.warningTitle || ''),
+      warningText: String(l.warningText || ''),
+      bg: String(l.bg || '')
+    }));
+  }
+
+  function normalizeImportedEntities(arr) {
+    return arr.map((e, i) => ({
+      id: slugify(e.id || e.name || `entity-${i+1}`),
+      number: String(e.number || String(i + 1).padStart(2, '0')),
+      name: String(e.name || ''),
+      status: String(e.status || ''),
+      tone: ['green','amber','red','muted'].includes(e.tone) ? e.tone : 'muted',
+      found: String(e.found || ''),
+      trigger: String(e.trigger || ''),
+      threat: String(e.threat || ''),
+      body: String(e.body || '')
+    }));
+  }
+
   function importLevels(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!Array.isArray(parsed) || !parsed.length) throw new Error('Invalid format');
-        levels = parsed.map((l, i) => ({
-          id: slugify(l.id || l.title || `level-${i+1}`),
-          navLabel: String(l.navLabel || l.title || `Level ${i+1}`),
-          status: String(l.status || 'documented'),
-          statusDot: String(l.statusDot || (l.threatTone === 'red' ? 'red' : l.threatTone === 'amber' ? 'amber' : 'green')),
-          kicker: String(l.kicker || ''),
-          title: String(l.title || ''),
-          subtitle: String(l.subtitle || ''),
-          threatPill: String(l.threatPill || ''),
-          threatTone: ['green','amber','red'].includes(l.threatTone) ? l.threatTone : 'green',
-          lead: String(l.lead || ''),
-          metaThreat: String(l.metaThreat || ''),
-          metaEntities: String(l.metaEntities || ''),
-          metaEnvironment: String(l.metaEnvironment || ''),
-          metaExit: String(l.metaExit || ''),
-          description: Array.isArray(l.description) ? l.description.map(String) : [String(l.description || '')].filter(Boolean),
-          conditions: Array.isArray(l.conditions) ? l.conditions.map(c => ({ key: String(c.key||''), value: String(c.value||'') })) : [],
-          hazards: Array.isArray(l.hazards) ? l.hazards.map(h => ({ title: String(h.title||''), text: String(h.text||''), tone: h.tone === 'red' ? 'red' : 'amber' })) : [],
-          tips: Array.isArray(l.tips) ? l.tips.map(t => ({ title: String(t.title||''), text: String(t.text||'') })) : [],
-          warningTitle: String(l.warningTitle || ''),
-          warningText: String(l.warningText || ''),
-          bg: String(l.bg || '')
-        }));
-        persistLevels();
-        activeLevelId = levels[0].id;
+        let importedLevels = null;
+        let importedEntities = null;
+        if (Array.isArray(parsed) && parsed.length) {
+          importedLevels = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.levels)) importedLevels = parsed.levels;
+          if (Array.isArray(parsed.entities)) importedEntities = parsed.entities;
+        }
+        if (!importedLevels && !importedEntities) throw new Error('Invalid format');
+        if (importedLevels && importedLevels.length) {
+          levels = normalizeImportedLevels(importedLevels);
+          persistLevels();
+          activeLevelId = levels[0].id;
+        }
+        if (importedEntities && importedEntities.length) {
+          entities = normalizeImportedEntities(importedEntities);
+          persistEntities();
+          activeEntityId = entities[0].id;
+        }
         renderAll();
-        setActivePanel(activeLevelId, { updateHash: true });
-        loadLevelIntoEditor(activeLevelId);
+        setActivePanel(activeLevelId || (levels[0] && levels[0].id) || 'entities', { updateHash: true });
+        if (levels[0]) loadLevelIntoEditor(editorSelect.value || levels[0].id);
+        if (entities[0]) loadEntityIntoEditor(entitySelect.value || entities[0].id);
         setPanelHint('Import successful.', 'ok');
       } catch (err) {
         setPanelHint('Import failed: invalid JSON file.', 'error');
@@ -777,6 +1134,13 @@
   if (exportBtn) exportBtn.addEventListener('click', exportLevels);
   if (importBtn) importBtn.addEventListener('click', () => importFile.click());
   if (importFile) importFile.addEventListener('change', (e) => { const file = e.target.files && e.target.files[0]; importLevels(file); importFile.value = ''; });
+
+  // Entity editor events
+  if (entitySelect) entitySelect.addEventListener('change', () => { const id = entitySelect.value; loadEntityIntoEditor(id); activeEntityId = id; setActivePanel('entities', { scrollTop: false }); });
+  if (saveEntityBtn) saveEntityBtn.addEventListener('click', saveCurrentEntity);
+  if (addEntityBtn) addEntityBtn.addEventListener('click', addNewEntity);
+  if (duplicateEntityBtn) duplicateEntityBtn.addEventListener('click', duplicateCurrentEntity);
+  if (deleteEntityBtn) deleteEntityBtn.addEventListener('click', deleteCurrentEntity);
 
   // Init
   function handleHash() {
