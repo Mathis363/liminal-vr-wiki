@@ -608,6 +608,13 @@ This entry exists so the reports are not lost. If a pattern emerges, it will be 
       editorSelect.value = id;
       loadLevelIntoEditor(id);
     }
+    if (isOwner && id === 'entities' && entitySelect) {
+      const entId = (activeEntityId && entities.find(e => e.id === activeEntityId)) ? activeEntityId : (entities[0] && entities[0].id);
+      if (entId) {
+        entitySelect.value = entId;
+        loadEntityIntoEditor(entId);
+      }
+    }
   }
 
   // Mobile menu
