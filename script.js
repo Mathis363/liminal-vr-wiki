@@ -180,12 +180,41 @@
   // Utilities
   // -----------------------------
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+  function hasContentLevel(lvl) {
+    if (!lvl) return false;
+    const hasDesc = Array.isArray(lvl.description) && lvl.description.some(x => String(x).trim());
+    const hasLead = String(lvl.lead || '').trim().length > 0;
+    const hasTips = Array.isArray(lvl.tips) && lvl.tips.some(t => String(t.title || '').trim() || String(t.text || '').trim());
+    return hasDesc || hasLead || hasTips;
+  }
+
+  function mergeWithDefaults(stored) {
+    if (!Array.isArray(stored) || !stored.length) return clone(DEFAULT_LEVELS);
+    return stored.map(item => {
+      const def = DEFAULT_LEVELS.find(d => d.id === item.id);
+      // If this is a known default level but was saved empty/broken, restore default content.
+      if (def && !hasContentLevel(item)) {
+        return clone(def);
+      }
+      // Fill missing fields from default (if same id) without overwriting existing values
+      if (def) {
+        const merged = { ...clone(def), ...item };
+        // keep arrays/strings from item when they exist as proper types
+        ['description','conditions','hazards','tips'].forEach(k => {
+          if (Array.isArray(item[k])) merged[k] = item[k];
+        });
+        return merged;
+      }
+      return item;
+    });
+  }
+
   function loadLevels() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return clone(DEFAULT_LEVELS);
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
+      if (Array.isArray(parsed) && parsed.length) return mergeWithDefaults(parsed);
       return clone(DEFAULT_LEVELS);
     } catch (e) {
       return clone(DEFAULT_LEVELS);
@@ -420,6 +449,9 @@
       if (targetId) {
         editorSelect.value = targetId;
         loadLevelIntoEditor(targetId);
+      } else if (levels[0]) {
+        editorSelect.value = levels[0].id;
+        loadLevelIntoEditor(levels[0].id);
       }
     } else {
       localStorage.removeItem(OWNER_KEY);
