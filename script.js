@@ -232,10 +232,11 @@
     const navItems = levels.map((lvl, i) => {
       const index = String(i + 1).padStart(2, '0');
       const active = lvl.id === activeLevelId ? ' is-active' : '';
+      const label = lvl.navLabel || [lvl.title, lvl.subtitle].filter(Boolean).join(' — ') || lvl.id;
       return `
         <button class="nav-item${active}" data-target="${esc(lvl.id)}" type="button">
           <span class="nav-index">${index}</span>
-          <span class="nav-text">${esc(lvl.navLabel || lvl.title || lvl.id)}</span>
+          <span class="nav-text">${esc(label)}</span>
         </button>`;
     }).join('');
 
@@ -341,12 +342,12 @@
             </section>
             <section class="content-block">
               <h2 class="section-heading">Conditions</h2>
-              <ul class="detail-list">${conditions || '<li><span class="detail-key">—</span><span class="detail-val">No conditions listed.</span></li>'}</ul>
+              <ul class="detail-list">${conditions || '<li><span class="detail-key">—</span><span class="detail-val">—</span></li>'}</ul>
             </section>
             ${hazardsBlock}
             <section class="content-block">
               <h2 class="section-heading">Tips</h2>
-              <div class="note-list">${tips || '<div class="note"><p class="note-title">No tips yet.</p><p>Add tips from the owner panel.</p></div>'}</div>
+              <div class="note-list">${tips || ''}</div>
             </section>
           </div>
         </div>
@@ -367,7 +368,7 @@
       return;
     }
     const lvl = getLevelById(activeLevelId);
-    breadcrumbCurrent.textContent = lvl ? (lvl.navLabel || lvl.title || lvl.id) : 'Level';
+    breadcrumbCurrent.textContent = lvl ? (lvl.navLabel || [lvl.title, lvl.subtitle].filter(Boolean).join(' — ') || lvl.id) : 'Level';
   }
 
   function setActivePanel(id, options = {}) {
@@ -449,11 +450,13 @@
     const lvl = getLevelById(id);
     if (!lvl) return;
     f.id.value = lvl.id || '';
-    f.navLabel.value = lvl.navLabel || '';
     f.kicker.value = lvl.kicker || '';
     f.threatTone.value = lvl.threatTone || 'green';
     f.title.value = lvl.title || '';
     f.subtitle.value = lvl.subtitle || '';
+    // Auto-fill sidebar label from title/subtitle if it was empty or matched the old composed value
+    const composed = [lvl.title, lvl.subtitle].filter(Boolean).join(' — ');
+    f.navLabel.value = lvl.navLabel || composed;
     f.threatPill.value = lvl.threatPill || '';
     f.bg.value = lvl.bg || '';
     f.lead.value = lvl.lead || '';
@@ -467,7 +470,7 @@
     renderConditionRows(lvl.conditions || []);
     renderTipRows(lvl.tips || []);
     renderHazardRows(lvl.hazards || []);
-    setPanelHint(`Editing: ${lvl.navLabel || lvl.title || lvl.id}`, null);
+    setPanelHint(`Editing: ${lvl.navLabel || composed || lvl.id}`, null);
   }
 
   function collectEditorData() {
@@ -488,14 +491,17 @@
       tone: row.querySelector('[data-field="tone"]').value || 'amber',
     })).filter(h => h.title || h.text);
     const threatTone = f.threatTone.value || 'green';
+    const title = f.title.value.trim();
+    const subtitle = f.subtitle.value.trim();
+    const composed = [title, subtitle].filter(Boolean).join(' — ');
     return {
       id,
-      navLabel: f.navLabel.value.trim(),
+      navLabel: composed || title || id,
       status: 'documented',
       statusDot: threatTone === 'red' ? 'red' : (threatTone === 'amber' ? 'amber' : 'green'),
       kicker: f.kicker.value.trim(),
-      title: f.title.value.trim(),
-      subtitle: f.subtitle.value.trim(),
+      title,
+      subtitle,
       threatPill: f.threatPill.value.trim(),
       threatTone,
       lead: f.lead.value.trim(),
@@ -546,15 +552,15 @@
       subtitle: 'New Level',
       threatPill: 'Unknown',
       threatTone: 'green',
-      lead: 'Write the level introduction here.',
-      metaThreat: 'Unknown',
-      metaEntities: 'Unknown',
-      metaEnvironment: 'Unknown',
-      metaExit: 'Unknown',
-      description: ['Describe this level here.'],
+      lead: '',
+      metaThreat: '',
+      metaEntities: '',
+      metaEnvironment: '',
+      metaExit: '',
+      description: [''],
       conditions: [{ key: 'Lighting', value: '' }, { key: 'Sound', value: '' }],
       hazards: [],
-      tips: [{ title: 'Tip title', text: 'Tip details.' }],
+      tips: [{ title: '', text: '' }],
       warningTitle: '',
       warningText: '',
       bg: 'images/level0.jpg'
@@ -722,6 +728,20 @@
     };
     reader.readAsText(file);
   }
+
+  // Auto-sync sidebar label from title/subtitle unless user customized it
+  function syncNavLabelFromTitle() {
+    const composed = [f.title.value.trim(), f.subtitle.value.trim()].filter(Boolean).join(' — ');
+    const prev = getLevelById(editorSelect.value);
+    const prevComposed = prev ? [prev.title, prev.subtitle].filter(Boolean).join(' — ') : '';
+    const current = f.navLabel.value.trim();
+    if (!current || current === prevComposed || current === prev?.navLabel) {
+      // keep in sync only when it still matches the auto pattern
+      if (current !== composed) f.navLabel.value = composed;
+    }
+  }
+  if (f.title) f.title.addEventListener('input', syncNavLabelFromTitle);
+  if (f.subtitle) f.subtitle.addEventListener('input', syncNavLabelFromTitle);
 
   // Events
   if (menuToggle) menuToggle.addEventListener('click', () => { sidebar.classList.contains('is-open') ? closeMenu() : openMenu(); });
