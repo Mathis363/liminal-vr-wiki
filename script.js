@@ -153,7 +153,6 @@
 
   const f = {
     id: document.getElementById('ed-id'),
-    navLabel: document.getElementById('ed-navLabel'),
     kicker: document.getElementById('ed-kicker'),
     threatTone: document.getElementById('ed-threatTone'),
     title: document.getElementById('ed-title'),
@@ -454,9 +453,6 @@
     f.threatTone.value = lvl.threatTone || 'green';
     f.title.value = lvl.title || '';
     f.subtitle.value = lvl.subtitle || '';
-    // Auto-fill sidebar label from title/subtitle if it was empty or matched the old composed value
-    const composed = [lvl.title, lvl.subtitle].filter(Boolean).join(' — ');
-    f.navLabel.value = lvl.navLabel || composed;
     f.threatPill.value = lvl.threatPill || '';
     f.bg.value = lvl.bg || '';
     f.lead.value = lvl.lead || '';
@@ -470,6 +466,7 @@
     renderConditionRows(lvl.conditions || []);
     renderTipRows(lvl.tips || []);
     renderHazardRows(lvl.hazards || []);
+    const composed = [lvl.title, lvl.subtitle].filter(Boolean).join(' — ');
     setPanelHint(`Editing: ${lvl.navLabel || composed || lvl.id}`, null);
   }
 
@@ -729,19 +726,7 @@
     reader.readAsText(file);
   }
 
-  // Auto-sync sidebar label from title/subtitle unless user customized it
-  function syncNavLabelFromTitle() {
-    const composed = [f.title.value.trim(), f.subtitle.value.trim()].filter(Boolean).join(' — ');
-    const prev = getLevelById(editorSelect.value);
-    const prevComposed = prev ? [prev.title, prev.subtitle].filter(Boolean).join(' — ') : '';
-    const current = f.navLabel.value.trim();
-    if (!current || current === prevComposed || current === prev?.navLabel) {
-      // keep in sync only when it still matches the auto pattern
-      if (current !== composed) f.navLabel.value = composed;
-    }
-  }
-  if (f.title) f.title.addEventListener('input', syncNavLabelFromTitle);
-  if (f.subtitle) f.subtitle.addEventListener('input', syncNavLabelFromTitle);
+  // (no-op: sidebar label is derived from title/subtitle on save)
 
   // Events
   if (menuToggle) menuToggle.addEventListener('click', () => { sidebar.classList.contains('is-open') ? closeMenu() : openMenu(); });
