@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liminal VR // Field Guide</title>
+  <meta name="description" content="Field guide and level documentation for Liminal VR.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-noise" aria-hidden="true"></div>
+  <div class="mobile-scrim" id="mobile-scrim" aria-hidden="true"></div>
+
+  <div class="site-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-block sidebar-block--nav">
+        <p class="sidebar-label">Records</p>
+        <nav class="side-nav" id="side-nav" aria-label="Main navigation">
+          <!-- Level nav items rendered by script.js -->
+        </nav>
+      </div>
+
+      <div class="sidebar-block sidebar-block--status">
+        <p class="sidebar-label">Registry status</p>
+        <ul class="status-list" id="status-list">
+          <!-- Status rendered by script.js -->
+        </ul>
+      </div>
+
+      <div class="sidebar-foot">
+        <p class="foot-note">Compiled from field reports.</p>
+        <p class="foot-note foot-note--dim">Last revision: 2026-04</p>
+        <div class="owner-area">
+          <button class="owner-btn" id="owner-btn" type="button" aria-pressed="false">Owner access</button>
+          <p class="owner-hint" id="owner-hint" aria-live="polite"></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <p class="breadcrumb"><span class="breadcrumb-root">Field Guide</span> <span class="breadcrumb-sep">/</span> <span id="breadcrumb-current">Level 0 — The Lobby</span></p>
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-badge" id="mode-badge">READ ONLY</span>
+          <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+            <span></span><span></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- OWNER PANEL -->
+      <section class="owner-panel" id="owner-panel" hidden>
+        <div class="owner-panel-inner">
+          <div class="owner-panel-head">
+            <div>
+              <p class="panel-kicker">Owner Panel</p>
+              <h2 class="owner-panel-title">Level editor</h2>
+              <p class="owner-panel-sub">Select a level to edit every field, update its image, or create a new record. Changes are saved to this browser. Use Export/Import to move your data.</p>
+            </div>
+            <div class="owner-panel-head-actions">
+              <button class="btn" id="add-level-btn" type="button">+ Add level</button>
+              <button class="btn" id="export-btn" type="button">Export</button>
+              <button class="btn" id="import-btn" type="button">Import</button>
+              <input type="file" id="import-file" accept="application/json" hidden>
+            </div>
+          </div>
+
+          <div class="editor-grid">
+            <div class="editor-field">
+              <label class="editor-label" for="editor-select">Selected level</label>
+              <select class="editor-input" id="editor-select"></select>
+            </div>
+            <div class="editor-field editor-field--actions">
+              <label class="editor-label">Actions</label>
+              <div class="editor-actions-row">
+                <button class="btn btn--primary" id="save-level-btn" type="button">Save level</button>
+                <button class="btn" id="duplicate-level-btn" type="button">Duplicate</button>
+                <button class="btn btn--danger" id="delete-level-btn" type="button">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-divider"></div>
+
+          <div class="editor-grid">
+            <div class="editor-field">
+              <label class="editor-label" for="ed-id">ID (slug)</label>
+              <input class="editor-input" id="ed-id" type="text" placeholder="level-2">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-navLabel">Sidebar label</label>
+              <input class="editor-input" id="ed-navLabel" type="text" placeholder="Level 2 — Name">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-kicker">Document kicker</label>
+              <input class="editor-input" id="ed-kicker" type="text" placeholder="Document 04 / Level Entry">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-threatTone">Threat tone</label>
+              <select class="editor-input" id="ed-threatTone">
+                <option value="green">Green (Low)</option>
+                <option value="amber">Amber (Moderate)</option>
+                <option value="red">Red (Severe)</option>
+              </select>
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-title">Title</label>
+              <input class="editor-input" id="ed-title" type="text" placeholder="Level 0">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-subtitle">Subtitle</label>
+              <input class="editor-input" id="ed-subtitle" type="text" placeholder="The Lobby">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-threatPill">Threat pill text</label>
+              <input class="editor-input" id="ed-threatPill" type="text" placeholder="Low threat">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-bg">Background image path/URL</label>
+              <input class="editor-input" id="ed-bg" type="text" placeholder="images/level0.jpg">
+            </div>
+          </div>
+
+          <div class="editor-field editor-field--full">
+            <label class="editor-label" for="ed-lead">Lead paragraph</label>
+            <textarea class="editor-input editor-textarea" id="ed-lead" rows="3"></textarea>
+          </div>
+
+          <div class="editor-grid">
+            <div class="editor-field">
+              <label class="editor-label" for="ed-metaThreat">Meta: Threat level</label>
+              <input class="editor-input" id="ed-metaThreat" type="text">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-metaEntities">Meta: Entities</label>
+              <input class="editor-input" id="ed-metaEntities" type="text">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-metaEnvironment">Meta: Environment</label>
+              <input class="editor-input" id="ed-metaEnvironment" type="text">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-metaExit">Meta: Exit</label>
+              <input class="editor-input" id="ed-metaExit" type="text">
+            </div>
+          </div>
+
+          <div class="editor-field editor-field--full">
+            <label class="editor-label" for="ed-description">Description (one paragraph per line break, blank line = new paragraph)</label>
+            <textarea class="editor-input editor-textarea" id="ed-description" rows="6"></textarea>
+          </div>
+
+          <div class="editor-grid">
+            <div class="editor-field">
+              <label class="editor-label" for="ed-warningTitle">Warning title (optional)</label>
+              <input class="editor-input" id="ed-warningTitle" type="text" placeholder="Immediate danger">
+            </div>
+            <div class="editor-field">
+              <label class="editor-label" for="ed-warningText">Warning text (optional)</label>
+              <input class="editor-input" id="ed-warningText" type="text" placeholder="Leave empty to hide warning banner">
+            </div>
+          </div>
+
+          <div class="editor-divider"></div>
+
+          <div class="editor-split">
+            <div class="editor-subsection">
+              <div class="editor-subhead">
+                <p class="editor-label">Conditions</p>
+                <button class="btn btn--small" id="add-condition-btn" type="button">+ Add</button>
+              </div>
+              <div id="conditions-editor" class="repeat-list"></div>
+            </div>
+            <div class="editor-subsection">
+              <div class="editor-subhead">
+                <p class="editor-label">Tips</p>
+                <button class="btn btn--small" id="add-tip-btn" type="button">+ Add</button>
+              </div>
+              <div id="tips-editor" class="repeat-list"></div>
+            </div>
+          </div>
+
+          <div class="editor-subsection editor-subsection--full">
+            <div class="editor-subhead">
+              <p class="editor-label">Hazards (optional)</p>
+              <button class="btn btn--small" id="add-hazard-btn" type="button">+ Add</button>
+            </div>
+            <div id="hazards-editor" class="repeat-list"></div>
+          </div>
+
+          <p class="owner-hint owner-hint--panel" id="panel-hint" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- LEVEL PANELS (rendered) -->
+      <div id="panels-root">
+        <!-- Rendered by script.js -->
+      </div>
+
+      <!-- ==================== ENTITIES (static) ==================== -->
+      <article class="panel" id="entities">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <p class="panel-kicker">Document 04 / Registry</p>
+            <h1 class="panel-title">Entity <span class="title-thin">Index</span></h1>
+            <p class="panel-lead" data-editable="entities-lead">Known entities encountered in documented levels. This index only includes entities with at least one confirmed field report. Behaviour may vary between encounters.</p>
+          </div>
+
+          <div class="entity-list">
+
+            <section class="entity-card">
+              <div class="entity-header">
+                <div class="entity-header-left">
+                  <p class="entity-id">Entity 01</p>
+                  <h2 class="entity-name" data-editable="ent1-name">Smiler</h2>
+                </div>
+                <div class="entity-header-right">
+                  <span class="pill pill--amber">Hostile</span>
+                </div>
+              </div>
+              <div class="entity-body">
+                <div class="entity-meta">
+                  <div class="meta-item">
+                    <p class="meta-label">Found in</p>
+                    <p class="meta-value" data-editable="ent1-found">Level 1 &mdash; The Garage</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Trigger</p>
+                    <p class="meta-value" data-editable="ent1-trigger">Sound / movement</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Threat</p>
+                    <p class="meta-value" data-editable="ent1-threat">Moderate</p>
+                  </div>
+                </div>
+                <div class="entity-desc" data-editable="ent1-desc">
+                  <h3 class="entity-subhead">Description</h3>
+                  <p>Smilers are most often noticed first by what they leave visible: a faint, floating set of teeth in the dark. The rest of the body, if there is one, does not show clearly. They tend to appear in unlit areas of Level 1, especially where sound carries.</p>
+                  <p>They are not constantly aggressive. A Smiler that hasn't noticed you is not an immediate emergency. A Smiler that has noticed you is a different problem.</p>
+                  <h3 class="entity-subhead">Behaviour</h3>
+                  <p>Smilers react to <strong>noise and movement</strong>. Running, fast turns, bumping objects, or loud breathing can all draw a response. When triggered, they move toward the source and become aggressive.</p>
+                  <p>They are less responsive to a player who stays still and quiet. Silence is not a guarantee of safety, but it is the best tool you have.</p>
+                  <h3 class="entity-subhead">How to survive</h3>
+                  <ul class="survival-list">
+                    <li>Slow down when entering dark areas.</li>
+                    <li>If you spot one, stop moving and make as little noise as possible.</li>
+                    <li>Do not run unless you already know your exit path.</li>
+                    <li>Avoid drawing attention in places with no light and no cover.</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section class="entity-card entity-card--red">
+              <div class="entity-header">
+                <div class="entity-header-left">
+                  <p class="entity-id">Entity 02</p>
+                  <h2 class="entity-name" data-editable="ent2-name">The Pursuer</h2>
+                </div>
+                <div class="entity-header-right">
+                  <span class="pill pill--red">Lethal</span>
+                </div>
+              </div>
+              <div class="entity-body">
+                <div class="entity-meta">
+                  <div class="meta-item">
+                    <p class="meta-label">Found in</p>
+                    <p class="meta-value" data-editable="ent2-found">Level RUN</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Trigger</p>
+                    <p class="meta-value" data-editable="ent2-trigger">Always active</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Threat</p>
+                    <p class="meta-value meta-value--red" data-editable="ent2-threat">Severe</p>
+                  </div>
+                </div>
+                <div class="entity-desc" data-editable="ent2-desc">
+                  <h3 class="entity-subhead">Description</h3>
+                  <p>The entity present in Level RUN is not one you observe or study. It exists to close distance. Field reports are short for a reason: people who spend time documenting it usually don't finish the level.</p>
+                  <p>What is known is enough. It pursues. It is fast. It punishes hesitation.</p>
+                  <h3 class="entity-subhead">Behaviour</h3>
+                  <p>The Pursuer is active from the moment the level begins. It does not need to be triggered by sound or line of sight &mdash; the chase is already happening. Its speed and pressure are designed to force mistakes at obstacles.</p>
+                  <h3 class="entity-subhead">How to survive</h3>
+                  <ul class="survival-list">
+                    <li>Run. This is the one level where silence is not the answer.</li>
+                    <li>Keep your eyes forward and read obstacles early.</li>
+                    <li>Don't stop to confirm where it is.</li>
+                    <li>If you fall or hit something, recover immediately and keep moving.</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section class="entity-card entity-card--unknown">
+              <div class="entity-header">
+                <div class="entity-header-left">
+                  <p class="entity-id">Entity 03</p>
+                  <h2 class="entity-name" data-editable="ent3-name">[Unconfirmed presence]</h2>
+                </div>
+                <div class="entity-header-right">
+                  <span class="pill pill--muted">Unverified</span>
+                </div>
+              </div>
+              <div class="entity-body">
+                <div class="entity-meta">
+                  <div class="meta-item">
+                    <p class="meta-label">Found in</p>
+                    <p class="meta-value" data-editable="ent3-found">Level 1 (reports only)</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Trigger</p>
+                    <p class="meta-value" data-editable="ent3-trigger">Unknown</p>
+                  </div>
+                  <div class="meta-item">
+                    <p class="meta-label">Threat</p>
+                    <p class="meta-value" data-editable="ent3-threat">Unknown</p>
+                  </div>
+                </div>
+                <div class="entity-desc" data-editable="ent3-desc">
+                  <h3 class="entity-subhead">Field note</h3>
+                  <p>A small number of testers have reported a second presence in Level 1, separate from Smilers. The reports are inconsistent &mdash; different sounds, different timing, no clear visual. Nothing has been confirmed.</p>
+                  <p>This entry exists so the reports are not lost. If a pattern emerges, it will be documented properly.</p>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </article>
+
+      <!-- FOOTER -->
+      <footer class="site-footer">
+        <div class="footer-left">
+          <p class="footer-note">A companion reference for the Liminal VR project. More levels will be added.</p>
+        </div>
+        <div class="footer-right">
+          <p class="footer-note footer-note--dim">Last revision: 2026-04</p>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
